@@ -1,36 +1,74 @@
-import { useState, useCallback } from 'react'
-import { INITIAL_ASSETS, INITIAL_HISTORY } from '../data/assets'
+import { useState, useEffect, useCallback } from 'react'
+import { api } from '../services/api'
 
 export function useAssets() {
-  const [assets, setAssets] = useState(INITIAL_ASSETS)
-  const [history, setHistory] = useState(INITIAL_HISTORY)
+  const [assets, setAssets]   = useState([])
+  const [history, setHistory] = useState({}) // { assetId: [records] }
+  const [loading, setLoading] = useState(true)
+  const [error, setError]     = useState(null)
 
-  const addAsset = useCallback((asset) => {
-    setAssets(prev => [...prev, asset])
+  // ── Initial load ─────────────────────────────────────────────
+  useEffect(() => {
+    Promise.all([api.assets.list(), api.maintenance.list()])
+      .then(([assetList, maintList]) => {
+        setAssets(assetList)
+        // Group maintenance by assetId
+        const grouped = {}
+        for (const r of maintList) {
+          if (!grouped[r.assetId]) grouped[r.assetId] = []
+          grouped[r.assetId].push(r)
+        }
+        setHistory(grouped)
+      })
+      .catch(err => setError(err.message))
+      .finally(() => setLoading(false))
   }, [])
 
-  const updateAsset = useCallback((id, asset) => {
-    setAssets(prev => prev.map(a => a.id === id ? asset : a))
+  // ── Assets ───────────────────────────────────────────────────
+  const addAsset = useCallback(async (asset) => {
+    const saved = await api.assets.create(asset)
+    setAssets(prev => [saved, ...prev])
+    return saved
   }, [])
 
-  const deleteAsset = useCallback((id) => {
+  const updateAsset = useCallback(async (id, asset) => {
+    const saved = await api.assets.update(id, asset)
+    setAssets(prev => prev.map(a => a.id === id ? saved : a))
+    return saved
+  }, [])
+
+  const deleteAsset = useCallback(async (id) => {
+    await api.assets.delete(id)
     setAssets(prev => prev.filter(a => a.id !== id))
+    setHistory(prev => {
+      const next = { ...prev }
+      delete next[id]
+      return next
+    })
   }, [])
 
-  const addHistory = useCallback((assetId, record) => {
+  // ── Maintenance ──────────────────────────────────────────────
+  const addHistory = useCallback(async (assetId, record) => {
+    const saved = await api.maintenance.create({ ...record, assetId })
     setHistory(prev => ({
       ...prev,
-      [assetId]: [...(prev[assetId] || []), record],
+      [assetId]: [...(prev[assetId] || []), saved],
     }))
+    return saved
   }, [])
 
+  // ── ID helpers ───────────────────────────────────────────────
   const nextAssetId = () =>
     'TS' + String(assets.length + 1).padStart(3, '0')
 
   const nextHistoryId = () => {
-    const allIds = Object.values(history).flat()
-    return 'BT' + String(allIds.length + 1).padStart(3, '0')
+    const total = Object.values(history).reduce((s, arr) => s + arr.length, 0)
+    return 'BT' + String(total + 1).padStart(3, '0')
   }
 
-  return { assets, history, addAsset, updateAsset, deleteAsset, addHistory, nextAssetId, nextHistoryId }
+  return {
+    assets, history, loading, error,
+    addAsset, updateAsset, deleteAsset, addHistory,
+    nextAssetId, nextHistoryId,
+  }
 }

@@ -2,7 +2,7 @@ import { StatusBadge } from './StatusBadge'
 import { fmtVND } from '../utils/format'
 import { CATEGORIES } from '../data/assets'
 
-export function AssetTable({ assets, allCount, selected, onSelect, onEdit, onAddHistory, filter, setFilter, search, setSearch }) {
+export function AssetTable({ assets, allCount, selected, onSelect, onEdit, onDelete, onAddHistory, filter, setFilter, search, setSearch }) {
   return (
     <>
       {/* Filter bar */}
@@ -59,6 +59,7 @@ export function AssetTable({ assets, allCount, selected, onSelect, onEdit, onAdd
                   <td style={{ padding: '13px 16px', display: 'flex', gap: 6 }}>
                     <button onClick={e => { e.stopPropagation(); onEdit(a) }} style={{ background: '#eff6ff', border: 'none', borderRadius: 7, padding: '5px 10px', color: '#2563eb', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}>Sửa</button>
                     <button onClick={e => { e.stopPropagation(); onAddHistory(a.id) }} style={{ background: '#f0fdf4', border: 'none', borderRadius: 7, padding: '5px 10px', color: '#16a34a', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}>🔧</button>
+                    <button onClick={e => { e.stopPropagation(); if (window.confirm(`Xóa "${a.name}"?`)) onDelete(a.id) }} style={{ background: '#fee2e2', border: 'none', borderRadius: 7, padding: '5px 10px', color: '#dc2626', fontWeight: 600, fontSize: 12, cursor: 'pointer' }}>🗑️</button>
                   </td>
                 </tr>
               ))}

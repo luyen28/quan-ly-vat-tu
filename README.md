@@ -1,52 +1,85 @@
 # 🏢 Quản Lý Tài Sản Công Ty
 
-App quản lý tài sản công ty xây dựng bằng **React + Vite**.
+React + Vite (frontend) · Express + SQLite (backend)
+
+---
 
 ## Cài đặt & chạy
 
+### 1. Backend (server)
+
 ```bash
-# Cài dependencies
+cd server
 npm install
-
-# Chạy dev server
-npm run dev
-
-# Build production
-npm run build
+npm run dev        # chạy tại http://localhost:3001
 ```
 
-Sau khi chạy `npm run dev`, mở trình duyệt tại `http://localhost:5173`
+### 2. Frontend
+
+```bash
+# thư mục gốc
+npm install
+npm run dev        # chạy tại http://localhost:5173
+```
+
+Mở trình duyệt tại `http://localhost:5173`
+
+---
 
 ## Cấu trúc project
 
 ```
-src/
-├── App.jsx                  # Component gốc, quản lý state toàn cục
-├── main.jsx                 # Entry point React
-├── index.css                # Global styles
-├── components/
-│   ├── AssetFormModal.jsx   # Modal thêm / sửa tài sản
-│   ├── AssetTable.jsx       # Bảng danh sách tài sản + bộ lọc
-│   ├── DetailPanel.jsx      # Panel chi tiết (slide từ phải)
-│   ├── HistoryFormModal.jsx # Modal ghi nhận bảo trì
-│   ├── HistoryTable.jsx     # Bảng lịch sử bảo trì
-│   ├── StatCard.jsx         # Thẻ thống kê
-│   ├── StatusBadge.jsx      # Badge trạng thái tài sản
-│   └── Toast.jsx            # Thông báo nổi
-├── data/
-│   └── assets.js            # Dữ liệu mẫu & hằng số cấu hình
-├── hooks/
-│   ├── useAssets.js         # Custom hook quản lý state tài sản
-│   └── useToast.js          # Custom hook toast notification
-└── utils/
-    └── format.js            # Tiện ích: format VND, xuất CSV
+asset-management/
+├── server/                      # Backend Express + SQLite
+│   ├── index.js                 # Entry point, khởi động server
+│   ├── db.js                    # Kết nối SQLite, tạo bảng
+│   ├── data.db                  # File database (tự tạo khi chạy)
+│   ├── routes/
+│   │   ├── assets.js            # CRUD /api/assets
+│   │   └── maintenance.js       # CRUD /api/maintenance
+│   └── package.json
+│
+└── src/                         # Frontend React + Vite
+    ├── App.jsx                  # Component gốc
+    ├── main.jsx / index.css
+    ├── components/              # UI components
+    ├── hooks/
+    │   ├── useAssets.js         # Gọi API, quản lý state
+    │   └── useToast.js
+    ├── services/
+    │   └── api.js               # Tất cả fetch() đến backend
+    ├── data/assets.js           # Hằng số (categories, status...)
+    └── utils/format.js          # Format VND, xuất CSV
 ```
 
-## Tính năng
+---
 
-- ✅ Danh sách tài sản với lọc theo danh mục & tìm kiếm
-- ✅ Thêm / sửa / xóa tài sản
-- ✅ Panel chi tiết tài sản
-- ✅ Lịch sử bảo trì & sửa chữa
-- ✅ Xuất danh sách ra file Excel (CSV)
-- ✅ Thống kê tổng quan
+## API Endpoints
+
+| Method | URL | Mô tả |
+|--------|-----|-------|
+| GET | /api/assets | Lấy danh sách tài sản |
+| POST | /api/assets | Thêm tài sản |
+| PUT | /api/assets/:id | Cập nhật tài sản |
+| DELETE | /api/assets/:id | Xóa tài sản |
+| GET | /api/maintenance | Lấy lịch sử bảo trì |
+| GET | /api/maintenance?assetId= | Lọc theo tài sản |
+| POST | /api/maintenance | Thêm bản ghi bảo trì |
+| PUT | /api/maintenance/:id | Cập nhật bản ghi |
+| DELETE | /api/maintenance/:id | Xóa bản ghi |
+
+---
+
+## Deploy production
+
+Đổi `VITE_API_URL` trong `.env` trỏ về server thật:
+
+```
+VITE_API_URL=https://your-server.com/api
+```
+
+Rồi build frontend:
+
+```bash
+npm run build   # output ra thư mục dist/
+```
