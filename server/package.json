@@ -9,8 +9,7 @@
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^4.18.2",
-    "sql.js": "^1.12.0",
-    "vercel": "^50.41.0"
+    "sql.js": "^1.12.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.0"

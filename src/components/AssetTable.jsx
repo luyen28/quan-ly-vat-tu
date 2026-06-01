@@ -1,14 +1,14 @@
 import { StatusBadge } from './StatusBadge'
 import { fmtVND } from '../utils/format'
-import { CATEGORIES } from '../data/assets'
 
-export function AssetTable({ assets, allCount, selected, onSelect, onEdit, onDelete, onAddHistory, filter, setFilter, search, setSearch }) {
+export function AssetTable({ assets, allCount, categories, selected, onSelect, onEdit, onDelete, onAddHistory, filter, setFilter, search, setSearch }) {
+  const cats = categories?.length ? categories : ['Tất cả']
   return (
     <>
       {/* Filter bar */}
       <div style={{ background: '#fff', borderRadius: 16, padding: '16px 20px', marginBottom: 20, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', boxShadow: '0 1px 4px #0001' }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', flex: 1 }}>
-          {CATEGORIES.map(cat => (
+          {cats.map(cat => (
             <button key={cat} onClick={() => setFilter(cat)} style={{
               padding: '6px 14px', borderRadius: 20,
               border: filter === cat ? 'none' : '1.5px solid #e2e8f0',

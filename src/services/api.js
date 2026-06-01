@@ -27,4 +27,11 @@ export const api = {
     update:   (id, body) => request('PUT',  `/maintenance/${id}`, body),
     delete:   (id)      => request('DELETE', `/maintenance/${id}`),
   },
+
+  categories: {
+    list:   ()         => request('GET',    '/categories'),
+    create: (body)     => request('POST',   '/categories', body),
+    update: (id, body) => request('PUT',    `/categories/${id}`, body),
+    delete: (id)       => request('DELETE', `/categories/${id}`),
+  },
 }

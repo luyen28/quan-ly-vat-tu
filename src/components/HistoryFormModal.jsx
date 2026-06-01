@@ -1,8 +1,10 @@
-export function HistoryFormModal({ assets, historyAssetId, setHistoryAssetId, hForm, setHForm, onSave, onClose }) {
+export function HistoryFormModal({ assets, historyAssetId, setHistoryAssetId, hForm, setHForm, editRecord, onSave, onClose }) {
   return (
     <div style={{ position: 'fixed', inset: 0, background: '#0006', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ background: '#fff', borderRadius: 20, padding: 32, width: 480, maxWidth: '95vw', boxShadow: '0 20px 60px #0004' }}>
-        <div style={{ fontWeight: 700, fontSize: 18, marginBottom: 24 }}>🔧 Ghi nhận bảo trì / sửa chữa</div>
+        <div style={{ fontWeight: 700, fontSize: 18, marginBottom: 24 }}>
+          {editRecord ? '✏️ Sửa bản ghi bảo trì' : '🔧 Ghi nhận bảo trì / sửa chữa'}
+        </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
@@ -56,7 +58,7 @@ export function HistoryFormModal({ assets, historyAssetId, setHistoryAssetId, hF
 
         <div style={{ display: 'flex', gap: 12, marginTop: 24 }}>
           <button onClick={onSave} style={{ flex: 1, background: '#16a34a', color: '#fff', border: 'none', borderRadius: 10, padding: 12, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
-            Lưu bản ghi
+            {editRecord ? 'Lưu thay đổi' : 'Lưu bản ghi'}
           </button>
           <button onClick={onClose} style={{ flex: 1, background: '#f1f5f9', color: '#475569', border: 'none', borderRadius: 10, padding: 12, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
             Hủy

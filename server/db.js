@@ -38,7 +38,22 @@ async function getDb() {
       created_at  TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
     );
-    CREATE TABLE IF NOT EXISTS maintenance (
+    CREATE TABLE IF NOT EXISTS categories (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT NOT NULL UNIQUE,
+    icon       TEXT NOT NULL DEFAULT '📦',
+    sort_order INTEGER NOT NULL DEFAULT 0
+  );
+
+  -- Seed default categories if empty
+  INSERT OR IGNORE INTO categories (name, icon, sort_order) VALUES
+    ('Máy tính', '💻', 1),
+    ('Văn phòng', '🪑', 2),
+    ('Xe cộ',    '🚗', 3),
+    ('Thiết bị', '📱', 4),
+    ('Phần mềm', '💿', 5);
+
+  CREATE TABLE IF NOT EXISTS maintenance (
       id         TEXT PRIMARY KEY,
       asset_id   TEXT NOT NULL,
       type       TEXT NOT NULL DEFAULT 'Bảo trì',

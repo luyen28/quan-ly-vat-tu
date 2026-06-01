@@ -1,6 +1,7 @@
-import { CATEGORIES, STATUS_CONFIG } from '../data/assets'
+import { STATUS_CONFIG } from '../data/assets'
 
-export function AssetFormModal({ form, setForm, editAsset, onSave, onClose }) {
+export function AssetFormModal({ form, setForm, editAsset, categories, onSave, onClose }) {
+  const catOptions = categories?.length ? categories.map(c => c.name) : ['Máy tính', 'Văn phòng', 'Xe cộ', 'Thiết bị', 'Phần mềm']
   const fields = [
     { label: 'Mã tài sản',    key: 'id',         disabled: !!editAsset },
     { label: 'Tên tài sản *', key: 'name'        },
@@ -43,7 +44,7 @@ export function AssetFormModal({ form, setForm, editAsset, onSave, onClose }) {
               onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
               style={{ border: '1.5px solid #e2e8f0', borderRadius: 8, padding: '9px 12px', fontSize: 13, outline: 'none' }}
             >
-              {CATEGORIES.filter(c => c !== 'Tất cả').map(c => <option key={c}>{c}</option>)}
+              {catOptions.map(c => <option key={c}>{c}</option>)}
             </select>
           </div>
 

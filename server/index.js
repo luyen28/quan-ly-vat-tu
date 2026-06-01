@@ -9,6 +9,7 @@ app.use(express.json())
 // ── Routes ──────────────────────────────────────────────────────
 app.use('/api/assets',      require('./routes/assets'))
 app.use('/api/maintenance', require('./routes/maintenance'))
+app.use('/api/categories',  require('./routes/categories'))
 
 // Health check
 app.get('/api/health', (_, res) => res.json({ ok: true }))

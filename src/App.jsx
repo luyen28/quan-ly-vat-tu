@@ -4,37 +4,43 @@ import { useToast } from './hooks/useToast'
 import { StatCard } from './components/StatCard'
 import { AssetTable } from './components/AssetTable'
 import { HistoryTable } from './components/HistoryTable'
+import { CategoryManager } from './components/CategoryManager'
 import { DetailPanel } from './components/DetailPanel'
 import { AssetFormModal } from './components/AssetFormModal'
 import { HistoryFormModal } from './components/HistoryFormModal'
 import { Toast } from './components/Toast'
 import { fmtVND, exportAssetsCSV } from './utils/format'
 
-const TABS = ['📋 Tài sản', '🔧 Lịch sử bảo trì']
+const TABS = ['📋 Tài sản', '🔧 Lịch sử bảo trì', '🗂️ Loại tài sản']
 const EMPTY_ASSET_FORM   = { id: '', name: '', category: 'Máy tính', status: 'Kho', assignedTo: '', location: '', value: '', purchased: '', serial: '' }
 const EMPTY_HISTORY_FORM = { type: 'Bảo trì', date: '', tech: '', desc: '', cost: '', result: 'Đang xử lý' }
 
 export default function App() {
   const {
-    assets, history, loading, error,
-    addAsset, updateAsset, deleteAsset, addHistory,
+    assets, history, categories, loading, error,
+    addAsset, updateAsset, deleteAsset,
+    addHistory, updateHistory, deleteHistory,
+    addCategory, updateCategory, deleteCategory,
     nextAssetId, nextHistoryId,
   } = useAssets()
   const { toast, showToast } = useToast()
 
-  const [tab,           setTab]           = useState(0)
-  const [filter,        setFilter]        = useState('Tất cả')
-  const [search,        setSearch]        = useState('')
-  const [selected,      setSelected]      = useState(null)
-  const [showForm,      setShowForm]      = useState(false)
-  const [editAssetId,   setEditAssetId]   = useState(null)
-  const [form,          setForm]          = useState(EMPTY_ASSET_FORM)
+  const [tab,             setTab]             = useState(0)
+  const [filter,          setFilter]          = useState('Tất cả')
+  const [search,          setSearch]          = useState('')
+  const [selected,        setSelected]        = useState(null)
+  const [showForm,        setShowForm]        = useState(false)
+  const [editAssetId,     setEditAssetId]     = useState(null)
+  const [form,            setForm]            = useState(EMPTY_ASSET_FORM)
   const [showHistoryForm, setShowHistoryForm] = useState(false)
+  const [editHistoryRec,  setEditHistoryRec]  = useState(null) // null = add, object = edit
   const [historyAssetId,  setHistoryAssetId]  = useState('')
-  const [hForm,         setHForm]         = useState(EMPTY_HISTORY_FORM)
-  const [historyFilter, setHistoryFilter] = useState('Tất cả')
+  const [hForm,           setHForm]           = useState(EMPTY_HISTORY_FORM)
+  const [historyFilter,   setHistoryFilter]   = useState('Tất cả')
 
   // ── Derived ─────────────────────────────────────────────────
+  const catNames = ['Tất cả', ...categories.map(c => c.name)]
+
   const filteredAssets = assets.filter(a =>
     (filter === 'Tất cả' || a.category === filter) &&
     (a.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -55,7 +61,7 @@ export default function App() {
     value:  assets.reduce((s, a) => s + a.value, 0),
   }
 
-  // ── Handlers ────────────────────────────────────────────────
+  // ── Asset handlers ──────────────────────────────────────────
   const openAdd = () => {
     setForm({ ...EMPTY_ASSET_FORM, id: nextAssetId(), purchased: new Date().toISOString().slice(0, 10) })
     setEditAssetId(null)
@@ -81,9 +87,7 @@ export default function App() {
         showToast('Đã thêm tài sản mới!')
       }
       setShowForm(false)
-    } catch (err) {
-      showToast(err.message, 'error')
-    }
+    } catch (err) { showToast(err.message, 'error') }
   }
 
   const handleDelete = async (id) => {
@@ -91,12 +95,12 @@ export default function App() {
       await deleteAsset(id)
       setSelected(null)
       showToast('Đã xóa tài sản.', 'error')
-    } catch (err) {
-      showToast(err.message, 'error')
-    }
+    } catch (err) { showToast(err.message, 'error') }
   }
 
+  // ── History handlers ────────────────────────────────────────
   const openAddHistory = (assetId = '') => {
+    setEditHistoryRec(null)
     setHistoryAssetId(assetId || assets[0]?.id || '')
     setHForm({ ...EMPTY_HISTORY_FORM, date: new Date().toISOString().slice(0, 10) })
     setShowHistoryForm(true)
@@ -104,23 +108,40 @@ export default function App() {
     setSelected(null)
   }
 
-  const handleSaveHistory = async () => {
-    if (!hForm.desc.trim() || !historyAssetId) return
-    const record = { ...hForm, id: nextHistoryId(), cost: Number(hForm.cost) || 0 }
-    try {
-      await addHistory(historyAssetId, record)
-      setShowHistoryForm(false)
-      showToast('Đã ghi nhận lịch sử bảo trì!')
-    } catch (err) {
-      showToast(err.message, 'error')
-    }
+  const openEditHistory = (rec) => {
+    setEditHistoryRec(rec)
+    setHistoryAssetId(rec.assetId)
+    setHForm({ type: rec.type, date: rec.date, tech: rec.tech, desc: rec.desc, cost: String(rec.cost), result: rec.result })
+    setShowHistoryForm(true)
   }
 
-  // ── Loading / Error screens ──────────────────────────────────
+  const handleSaveHistory = async () => {
+    if (!hForm.desc.trim() || !historyAssetId) return
+    const record = { ...hForm, cost: Number(hForm.cost) || 0 }
+    try {
+      if (editHistoryRec) {
+        await updateHistory(editHistoryRec.id, historyAssetId, record)
+        showToast('Đã cập nhật bản ghi bảo trì!')
+      } else {
+        await addHistory(historyAssetId, { ...record, id: nextHistoryId() })
+        showToast('Đã ghi nhận lịch sử bảo trì!')
+      }
+      setShowHistoryForm(false)
+    } catch (err) { showToast(err.message, 'error') }
+  }
+
+  const handleDeleteHistory = async (id, assetId) => {
+    try {
+      await deleteHistory(id, assetId)
+      showToast('Đã xóa bản ghi bảo trì.', 'error')
+    } catch (err) { showToast(err.message, 'error') }
+  }
+
+  // ── Loading / Error ─────────────────────────────────────────
   if (loading) return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f1f5f9', flexDirection: 'column', gap: 16 }}>
       <div style={{ fontSize: 40 }}>⏳</div>
-      <div style={{ fontWeight: 600, color: '#475569', fontFamily: 'inherit' }}>Đang kết nối server...</div>
+      <div style={{ fontWeight: 600, color: '#475569' }}>Đang kết nối server...</div>
     </div>
   )
 
@@ -162,10 +183,10 @@ export default function App() {
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '28px 24px' }}>
         {/* Stats */}
         <div style={{ display: 'flex', gap: 16, marginBottom: 24, flexWrap: 'wrap' }}>
-          <StatCard label="Tổng tài sản"  value={stats.total}         icon="📦" accent="#2563eb" />
-          <StatCard label="Đang sử dụng"  value={stats.inUse}          icon="✅" accent="#10b981" />
-          <StatCard label="Cần xử lý"     value={stats.issues}         icon="⚠️" accent="#f59e0b" />
-          <StatCard label="Tổng giá trị"  value={fmtVND(stats.value)}  icon="💰" accent="#8b5cf6" />
+          <StatCard label="Tổng tài sản"  value={stats.total}        icon="📦" accent="#2563eb" />
+          <StatCard label="Đang sử dụng"  value={stats.inUse}         icon="✅" accent="#10b981" />
+          <StatCard label="Cần xử lý"     value={stats.issues}        icon="⚠️" accent="#f59e0b" />
+          <StatCard label="Tổng giá trị"  value={fmtVND(stats.value)} icon="💰" accent="#8b5cf6" />
         </div>
 
         {/* Tabs */}
@@ -185,6 +206,7 @@ export default function App() {
           <AssetTable
             assets={filteredAssets}
             allCount={assets.length}
+            categories={catNames}
             selected={selected}
             onSelect={setSelected}
             onEdit={openEdit}
@@ -203,6 +225,17 @@ export default function App() {
             filter={historyFilter}
             setFilter={setHistoryFilter}
             onAdd={() => openAddHistory()}
+            onEdit={openEditHistory}
+            onDelete={handleDeleteHistory}
+          />
+        )}
+
+        {tab === 2 && (
+          <CategoryManager
+            categories={categories}
+            onAdd={addCategory}
+            onUpdate={updateCategory}
+            onDelete={deleteCategory}
           />
         )}
       </div>
@@ -223,6 +256,7 @@ export default function App() {
           form={form}
           setForm={setForm}
           editAsset={editAssetId}
+          categories={categories}
           onSave={handleSaveAsset}
           onClose={() => setShowForm(false)}
         />
@@ -235,6 +269,7 @@ export default function App() {
           setHistoryAssetId={setHistoryAssetId}
           hForm={hForm}
           setHForm={setHForm}
+          editRecord={editHistoryRec}
           onSave={handleSaveHistory}
           onClose={() => setShowHistoryForm(false)}
         />
